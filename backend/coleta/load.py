@@ -28,3 +28,7 @@ print("votacoes_proposicoes", len(proposicoes))
 temas = pd.concat([ler(c) for c in glob("dados/proposicoesTemas-*.csv")])
 temas.to_sql("temas", engine, if_exists="replace", index=False, chunksize=5000)
 print("temas", len(temas))
+
+autores = ler("dados/proposicoesAutores-2025.csv")
+autores.to_sql("autores", engine, if_exists="replace", index=False, chunksize=5000)
+print("autores", len(autores))
