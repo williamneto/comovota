@@ -1,10 +1,13 @@
-from functools import lru_cache
+import json
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from sqlalchemy import text
 
 from app.database import engine
+
+ARQUIVO = Path(__file__).with_name("regua.json")
 
 VOTOS = text("""
     SELECT
@@ -20,8 +23,8 @@ VOTOS = text("""
 """)
 
 
-@lru_cache(maxsize=1)
 def calcular():
+    """Roda no seu computador e grava o resultado em regua.json."""
     with engine.connect() as conexao:
         votos = pd.read_sql(VOTOS, conexao)
 
@@ -45,16 +48,25 @@ def calcular():
     # escala de 0 (esquerda) a 10 (direita)
     posicao = 10 * (posicao - posicao.min()) / (posicao.max() - posicao.min())
     partidos = posicao.groupby(partido).median()
-    return posicao, partidos
 
-
-def ver(deputado_id: int) -> dict:
-    posicao, partidos = calcular()
-    valor = posicao.get(str(deputado_id))
-    return {
-        "deputado": None if valor is None else round(float(valor), 1),
+    resultado = {
+        "deputados": {str(d): round(float(x), 1) for d, x in posicao.items()},
         "partidos": [
             {"partido": p, "posicao": round(float(x), 1)}
             for p, x in partidos.sort_values().items()
         ],
     }
+    ARQUIVO.write_text(json.dumps(resultado, ensure_ascii=False))
+    print(f"Régua calculada para {len(resultado['deputados'])} deputados.")
+
+
+def ver(deputado_id: int) -> dict:
+    dados = json.loads(ARQUIVO.read_text())
+    return {
+        "deputado": dados["deputados"].get(str(deputado_id)),
+        "partidos": dados["partidos"],
+    }
+
+
+if __name__ == "__main__":
+    calcular()
