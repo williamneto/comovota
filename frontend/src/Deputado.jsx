@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Regua from './Regua.jsx'
 
 const porcento = (parte, total) => (total ? Math.round((100 * parte) / total) : 0)
 
@@ -16,10 +17,15 @@ export default function Deputado({ deputado }) {
     Promise.all([
       pegar(`/api/deputados/${deputado.id}/alinhamento`),
       pegar(`/api/deputados/${deputado.id}/temas`),
+      pegar(`/api/deputados/${deputado.id}/regua`),
     ])
-      .then(([alinhamento, temas]) => setDados({ ...alinhamento, temas }))
+      .then(([alinhamento, temas, regua]) =>
+        setDados({ governo: alinhamento.governo, temas, regua }),
+      )
       .catch(() => setErro('Não foi possível carregar os dados.'))
   }, [deputado.id])
+
+  const governo = dados ? porcento(dados.governo.iguais, dados.governo.total) : 0
 
   return (
     <main>
@@ -38,36 +44,41 @@ export default function Deputado({ deputado }) {
         <div className="grade">
           <section className="cartao">
             <h2>Com o governo</h2>
-            <div className="grande">
-              {porcento(dados.governo.iguais, dados.governo.total)}%
+            <div className="grande">{governo}%</div>
+            <div className="bolinhas" aria-hidden="true">
+              {Array.from({ length: 100 }, (_, i) => (
+                <span key={i} className={i < governo ? 'cheia' : ''} />
+              ))}
             </div>
             <p>
-              Votou como o governo orientou em {dados.governo.iguais} de{' '}
-              {dados.governo.total} votações.
+              De cada 100 votos, {governo} foram como o governo orientou
+              ({dados.governo.iguais} de {dados.governo.total} votações).
             </p>
-
-            <h2>Temas que mais propôs em 2025</h2>
-            <ol>
-              {dados.temas.map((t) => (
-                <li key={t.tema}>{t.tema} ({t.projetos})</li>
-              ))}
-            </ol>
           </section>
 
           <section className="cartao">
-            <h2>Com cada partido</h2>
-            <ul>
-              {dados.partidos.map((p) => (
-                <li className="linha-partido" key={p.partido}>
-                  <span>{p.partido}</span>
-                  <div className="trilho">
-                    <div className="barra" style={{ width: `${p.percentual}%` }} />
+            <h2>Temas que mais propôs</h2>
+            <ol className="temas">
+              {dados.temas.map((t) => (
+                <li key={t.tema}>
+                  <div>
+                    <span>{t.tema}</span>
+                    <strong>{t.projetos}</strong>
                   </div>
-                  <strong>{p.percentual}%</strong>
+                  <i style={{ width: `${porcento(t.projetos, dados.temas[0].projetos)}%` }} />
                 </li>
               ))}
-            </ul>
+            </ol>
+            <p className="nota">
+              Projetos de lei e PECs apresentados. Um projeto pode ter mais de um tema.
+            </p>
           </section>
+
+          <Regua
+            posicao={dados.regua.deputado}
+            partidos={dados.regua.partidos}
+            foto={deputado.foto}
+          />
         </div>
       )}
     </main>

@@ -42,6 +42,12 @@ export default function App() {
         </form>
       </header>
 
+      {!escolhido && deputados.length === 0 && (
+        <section className="intro">
+          <h1>Veja com quem cada deputado <span>realmente vota</span>.</h1>
+        </section>
+      )}
+
       <p>{mensagem}</p>
 
       {escolhido ? (
@@ -62,6 +68,7 @@ export default function App() {
           ))}
         </ul>
       )}
+      <footer className="fonte">Fonte: Dados Abertos da Câmara dos Deputados.</footer>
     </>
   )
 }

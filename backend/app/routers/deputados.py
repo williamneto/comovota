@@ -9,6 +9,7 @@ from app.services import alinhamento
 from app.services import alinhamento, votos
 from app.services import alinhamento, ranking, votos
 from fastapi import APIRouter, HTTPException, Query
+from app.services import alinhamento, ranking, regua, votos
 
 router = APIRouter(prefix="/api/deputados")
 
@@ -67,3 +68,7 @@ def ver_perfil(deputado_id: int) -> Deputado:
     if linha is None:
         raise HTTPException(status_code=404, detail="Deputado não encontrado")
     return dict(linha)
+
+@router.get("/{deputado_id}/regua")
+def ver_regua(deputado_id: int):
+    return regua.ver(deputado_id)
